@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Compact earlier than the 15% default: on a 1M-token window this compacts
+  // around ~400K tokens (keeps the last 20K tokens verbatim).
+  "compaction": {
+    "auto": true,
+    "buffer": "60%",
+    "keep": { "tokens": 20000 }
+  }
+}

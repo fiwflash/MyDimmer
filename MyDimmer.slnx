@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MyDimmer.App/MyDimmer.App.csproj" />
+    <Project Path="src/MyDimmer.Cli/MyDimmer.Cli.csproj" />
+    <Project Path="src/MyDimmer.Core/MyDimmer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MyDimmer.Tests/MyDimmer.Tests.csproj" />
+  </Folder>
+</Solution>
