@@ -2,6 +2,8 @@
 
 MyDimmer is a clean-room Windows desktop dimmer written in C# on .NET 10 WinForms. It reproduces the Display Dimmer 2.2.22.0 feature set without licensing, Pro tiers, telemetry, ads, or update checks, and it allows unlimited HDR-aware user presets. A modern, simple main window puts display selection, one-click preset cards, and brightness/contrast/temperature sliders first.
 
+Download the latest installer from GitHub Releases: https://github.com/fiwflash/MyDimmer/releases/latest
+
 Settings live in `%LOCALAPPDATA%\MyDimmer\settings.json`; DDC/CI health statistics live in `%LOCALAPPDATA%\MyDimmer\DdcHealth.json`. The CLI talks to the running app only over a current-user named pipe; no network port is opened.
 
 ## Features
@@ -31,7 +33,7 @@ Settings live in `%LOCALAPPDATA%\MyDimmer\settings.json`; DDC/CI health statisti
 - **Themes**: System, Light, Dark, Midnight, Botanical Forest, Botanical Light, and Dusk. Themes restyle the main window, Settings, dialogs, owner-drawn tabs, and the dark title bar.
 - **App icon**: a custom multi-resolution icon (16-256 px) is embedded in `MyDimmer.exe` and loaded for windows, dialogs, the tray icon, and shortcuts.
 - **CLI** (local API revision 1.2) for discovery, state, presets, levels, DDC enable/disable, resume, VCP, external handoff, watch, show window, and exit, with plain, colored, and JSON output.
-- **Installer**: builds a self-contained win-x64 single-file app + CLI, packages them into `dist\MyDimmer-<version>-win-x64.zip`, and provides per-user install/uninstall scripts with Start Menu and Desktop shortcuts and a Settings > Apps entry.
+- **Installer**: builds a Windows setup wizard (`MyDimmer-Setup-<version>.exe`, self-contained with the payload embedded and optional silent switches) plus a portable zip with the self-contained app + CLI and PowerShell install/uninstall scripts; both create Start Menu and Desktop shortcuts and a Settings > Apps entry.
 
 ## Solution layout
 
@@ -41,6 +43,7 @@ Settings live in `%LOCALAPPDATA%\MyDimmer\settings.json`; DDC/CI health statisti
 | `MyDimmer.App` | `src/MyDimmer.App` | WinForms host, modern main window and custom controls, settings tabs and dialogs, DDC health dialog, tray icon service, HUD, themes |
 | `MyDimmer.Cli` | `src/MyDimmer.Cli` | Command-line client, parser, help, plain/JSON output, watch stream |
 | `MyDimmer.Tests` | `tests/MyDimmer.Tests` | Dependency-free console test runner for Core logic |
+| `MyDimmer.Setup` | `src/MyDimmer.Setup` | Standalone WinForms setup wizard executable built by `installer\build-installer.ps1` (not part of `MyDimmer.slnx`) |
 | `installer` | `installer` | `build-installer.ps1`, `install.ps1`/`Install.cmd`, `uninstall.ps1`/`Uninstall.cmd` |
 
 ## Build and test
@@ -57,17 +60,37 @@ src\MyDimmer.App\bin\Debug\net10.0-windows\MyDimmer.exe
 src\MyDimmer.Cli\bin\Debug\net10.0-windows\MyDimmer.Cli.exe --help
 ```
 
-## Installer
+## Installer and releases
 
-Build the package (requires the .NET 10 SDK):
+Prebuilt packages are published on GitHub Releases: https://github.com/fiwflash/MyDimmer/releases/latest
+
+### Windows installer (`MyDimmer-Setup-1.0.0.exe`)
+
+Download `MyDimmer-Setup-1.0.0.exe` and run it. The setup wizard installs for the current user (no administrator rights needed), lets you pick the install folder (default `%LOCALAPPDATA%\Programs\MyDimmer`), creates a Desktop shortcut by default, copies the multi-resolution `MyDimmer.ico`, registers an uninstaller in Settings > Apps, and can launch MyDimmer when finished. Existing settings in `%LOCALAPPDATA%\MyDimmer` are kept, and a running MyDimmer is stopped before files are replaced.
+
+Silent/automated install switches:
+
+```powershell
+.\MyDimmer-Setup-1.0.0.exe /S                              # silent, default folder, Desktop shortcut, no launch
+.\MyDimmer-Setup-1.0.0.exe /S /Dir="D:\Apps\MyDimmer" /NoDesktopShortcut /Launch
+```
+
+- `/S` or `/silent` — no UI; exit code 0 on success, 1 on failure.
+- `/Dir=<path>` — install folder.
+- `/NoDesktopShortcut` — skip the Desktop shortcut (created by default).
+- `/NoLaunch` / `/Launch` — control launching after install (interactive default: launch; silent default: no launch).
+
+Build the packages (requires the .NET 10 SDK):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\build-installer.ps1
 ```
 
-This publishes `MyDimmer.App` and `MyDimmer.Cli` as self-contained single-file `win-x64` executables (compressed), copies the installer scripts and README into `dist\MyDimmer`, and creates `dist\MyDimmer-1.0.0-win-x64.zip` (checksum printed by the script).
+This publishes `MyDimmer.App` and `MyDimmer.Cli` as self-contained single-file `win-x64` executables (compressed), packs `MyDimmer.Setup` into `dist\MyDimmer-Setup-1.0.0.exe` (the setup wizard with the payload embedded), copies the installer scripts and README into `dist\MyDimmer`, and creates the portable/manual package `dist\MyDimmer-1.0.0-win-x64.zip`. Checksums for both files are printed by the script.
 
-Install for the current user (no administrator rights needed):
+### Portable zip and PowerShell installer
+
+Install for the current user from an extracted zip (no administrator rights needed):
 
 ```powershell
 # From dist\MyDimmer or an extracted zip:
@@ -84,14 +107,14 @@ A Desktop shortcut (`MyDimmer.lnk`, using the multi-resolution `MyDimmer.ico`) i
 
 `Install.cmd` is a double-click wrapper that calls `install.ps1` with execution policy bypass.
 
-What `install.ps1` does:
+What the installer (setup exe or `install.ps1`) does:
 
 - Stops a running MyDimmer (graceful `--exit-app` first, then force-stop if needed).
 - Copies `MyDimmer.exe`, `MyDimmer.Cli.exe`, `MyDimmer.ico`, `uninstall.ps1`, and `README.md` to the install directory.
-- Creates a Start Menu shortcut (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\MyDimmer.lnk`) and a Desktop shortcut (`MyDimmer.lnk`) that both use `MyDimmer.ico` (unless `-NoDesktopShortcut` is passed).
+- Creates a Start Menu shortcut (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\MyDimmer.lnk`) and a Desktop shortcut (`MyDimmer.lnk`) that both use `MyDimmer.ico` (unless desktop shortcuts are disabled).
 - Registers `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MyDimmer` so MyDimmer appears in Settings > Apps with an Uninstall entry.
 
-Uninstall:
+Uninstall (from Settings > Apps, or manually):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\MyDimmer\uninstall.ps1"
@@ -213,3 +236,4 @@ The tray icon is implemented with `Shell_NotifyIcon` directly so it can receive 
 - Clean exit restores the identity gamma ramp and the original hardware brightness (verified with `GetDeviceGammaRamp` and `GetMonitorBrightness`).
 - Installer: published self-contained single-file app + CLI, built zip (about 88 MB), installed to a temporary directory, launched the installed single-file app and ran its bundled CLI, uninstalled while running (stopped app, restored gamma, removed shortcut/registry/install directory, kept settings), and verified `-RemoveSettings` removes `%LOCALAPPDATA%\MyDimmer` (restored from backup afterward).
 - App icon and shortcuts: the multi-resolution icon (16-256 px frames) is embedded in `MyDimmer.exe` and shipped as `MyDimmer.ico`; installing to the default per-user directory created `MyDimmer.lnk` on the Desktop and Start Menu with the icon location set to `MyDimmer.ico`, and launching the installed app from the Desktop shortcut succeeded with the new icon shown in the title bar.
+- Setup wizard: built `MyDimmer-Setup-1.0.0.exe` (self-contained WinForms installer with embedded payload); verified the interactive first page, Install progress/completion, Finish launching the installed app, Desktop/Start Menu shortcuts and `HKCU` uninstall registration; verified silent `/S /Dir=<temp> /NoDesktopShortcut` install, bundled CLI and uninstall cleanup without touching the Desktop shortcut, and `uninstall.ps1` kept `%LOCALAPPDATA%\MyDimmer` settings.

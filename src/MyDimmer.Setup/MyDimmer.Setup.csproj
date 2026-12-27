@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\MyDimmer.App\Assets\MyDimmer.ico" LogicalName="MyDimmer.Setup.app.ico" />
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="MyDimmer.Setup.payload.zip" Condition="'$(PayloadZip)' != ''" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>MyDimmer-Setup</AssemblyName>
+    <RootNamespace>MyDimmer.Setup</RootNamespace>
+    <ApplicationHighDpiMode>DpiUnaware</ApplicationHighDpiMode>
+    <ApplicationIcon>..\MyDimmer.App\Assets\MyDimmer.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+</Project>
